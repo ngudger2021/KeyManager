@@ -71,6 +71,44 @@ so all forms open in the Visual Studio WinForms designer for visual editing:
   (colors applied at runtime, so the designer shows a standard light preview and the running
   app gets the dark theme; adjust colors in one place).
 
+## Where your data is stored
+
+Each Windows user gets their own private copy under `%APPDATA%\KeyManager` (for example
+`C:\Users\<you>\AppData\Roaming\KeyManager`):
+
+| File | What it is |
+|---|---|
+| `vault.kmv` | your encrypted vault (the default one) |
+| `vault.kmv.bak` | the previous version of the vault, kept for safety |
+| `settings.json` | preferences, recent vaults and trusted SSH server fingerprints |
+| `last-vault.txt` | which vault to open next time |
+
+The vault is deliberately **not** shared between Windows users or stored beside the program, so it survives
+upgrades and uninstalling and other users of the PC cannot open or overwrite yours. Use **File → Show Vault in
+Folder** to see it, or open a different vault with **File → Open Vault…** / `KeyManager.exe --vault D:\keys\vault.kmv`.
+
+## Download & install
+
+Download `KeyManager-Setup-<version>.exe` from the [Releases](https://github.com/ngudger2021/KeyManager/releases)
+page and run it. The installer needs no admin rights by default, bundles everything (no .NET install required) and can
+optionally associate `.kmv` vault files. Verify the download against the `.sha256` file on the release.
+Uninstalling removes the program only — your vault and settings in `%APPDATA%\KeyManager` are never deleted.
+
+The installer is not code-signed, so Windows SmartScreen may show "unknown publisher" — choose *More info → Run anyway*.
+
+## Releasing (maintainers)
+
+Push a version tag; GitHub Actions runs the tests, publishes the app, builds the installer with Inno Setup and
+attaches it to a new release (`.github/workflows/release.yml`, `installer/KeyManager.iss`):
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+To build locally instead: `dotnet publish src/KeyManager.App -c Release -r win-x64 --self-contained true -o publish`,
+then `ISCC.exe /DAppVersion=1.2.0 installer\KeyManager.iss` (output in `installer\output`).
+
 ## Tests
 
 38 xUnit tests cover the core library: vault encrypt/decrypt roundtrips + wrong-password and

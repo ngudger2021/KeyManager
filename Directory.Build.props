@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- This repository uses git's SHA-256 object format, which the SDK's SourceLink cannot read
+         (it expects 40-character SHA-1 commit ids and fails the build). Remove these two lines if the
+         repository is ever re-created with the default SHA-1 format and you want SourceLink back. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

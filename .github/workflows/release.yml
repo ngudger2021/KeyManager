@@ -1,0 +1,73 @@
+name: Build installer and release
+
+on:
+  push:
+    tags: ['v*']          # e.g. v1.1.0
+  workflow_dispatch:      # manual run: builds the installer and uploads it as an artifact (no release)
+
+permissions:
+  contents: write         # needed to create the release
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      # Plain git clone instead of actions/checkout: this repository uses git's SHA-256 object format.
+      - name: Check out
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
+          git log -1 --oneline
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Work out the version
+        id: ver
+        shell: pwsh
+        run: |
+          $ref = '${{ github.ref_name }}'
+          if ($ref -match '^v(\d+\.\d+\.\d+.*)$') { $v = $Matches[1] } else { $v = '0.0.0-test' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Version: $v"
+
+      - name: Run tests
+        run: dotnet test tests/KeyManager.Core.Tests -c Release
+
+      - name: Publish (self-contained, so users need no .NET install)
+        run: >
+          dotnet publish src/KeyManager.App -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.ver.outputs.version }} -p:PublishReadyToRun=true -o publish
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer\KeyManager.iss
+          Get-ChildItem installer\output
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem installer\output\KeyManager-Setup-*.exe
+          $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($f.Name)" | Out-File -Encoding ascii "$($f.FullName).sha256"
+          "SHA256: $hash"
+
+      - name: Upload as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyManager-installer
+          path: installer/output/*
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" (Get-ChildItem installer\output\KeyManager-Setup-*).FullName `
+            --title "KeyManager ${{ steps.ver.outputs.version }}" --generate-notes

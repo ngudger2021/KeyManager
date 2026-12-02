@@ -56,7 +56,7 @@ public partial class MainForm : Form
         _vaultPath = vaultPath;
 
         Text = "KeyManager — " + Path.GetFileName(vaultPath);
-        toolStripStatusLabelVault.Text = Path.GetFileName(vaultPath);
+        toolStripStatusLabelVault.Text = ShortPath(vaultPath, 52);
         toolStripStatusLabelVault.ToolTipText = vaultPath;
         AppSettings.Current.AddRecentVault(vaultPath);
         RebuildRecentMenu();
@@ -108,6 +108,9 @@ public partial class MainForm : Form
         menuKeys.DropDownItems.Add(new ToolStripSeparator());
         menuKeys.DropDownItems.Add(new ToolStripMenuItem("Open SSH Terminal…", null, OpenTerminal) { ShortcutKeys = Keys.Control | Keys.Shift | Keys.T });
         menuKeys.DropDownItems.Add(new ToolStripSeparator());
+        menuFile.DropDownItems.Insert(menuFile.DropDownItems.IndexOf(menuFileBackup) + 1, new ToolStripMenuItem("Show Vault in Folder", null, OnShowVaultFolder));
+        menuFile.DropDownItems.Insert(menuFile.DropDownItems.IndexOf(menuFileBackup) + 2, new ToolStripMenuItem("Copy Vault Path", null, (_, _) => CopyText(_vaultPath, false, "Vault path copied")));
+        UiTheme.StyleItem(menuFile);
         _menuInstall = new ToolStripMenuItem("Install on Server…", null, OnInstallOnServer) { ShortcutKeys = Keys.Control | Keys.Shift | Keys.I };
         menuKeys.DropDownItems.Insert(menuKeys.DropDownItems.IndexOf(menuKeysExportPrivate) + 1, _menuInstall);
         menuKeys.DropDownItems.Add(new ToolStripMenuItem("Remove Duplicate Keys…", null, OnRemoveDuplicates));
@@ -843,6 +846,28 @@ public partial class MainForm : Form
         if (entry.Notes?.Contains("passphrase-protected", StringComparison.OrdinalIgnoreCase) == true || entry.SecretData is { Length: > 0 }) return;
         entry.Notes = string.IsNullOrWhiteSpace(entry.Notes) ? "passphrase-protected" : entry.Notes + "; passphrase-protected";
         Persist();
+    }
+
+    /// <summary>Shortens a long path for display, keeping the drive and the last two folders.</summary>
+    private static string ShortPath(string path, int max)
+    {
+        if (path.Length <= max) return path;
+        var root = Path.GetPathRoot(path) ?? "";
+        var tail = string.Join(Path.DirectorySeparatorChar, path[root.Length..].Split(Path.DirectorySeparatorChar).TakeLast(2));
+        return root + "…" + Path.DirectorySeparatorChar + tail;
+    }
+
+    private void OnShowVaultFolder(object? sender, EventArgs e)
+    {
+        try
+        {
+            var arguments = "/select,\"" + _vaultPath + "\"";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Msg.Show(this, "Could not open the folder: " + ex.Message, "Vault location", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     private void OpenTerminal(object? sender, EventArgs e)
