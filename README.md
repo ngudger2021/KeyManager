@@ -135,3 +135,13 @@ dotnet test tests/KeyManager.Core.Tests
 - `src/KeyManager.Core` — crypto services (PGP, SSH, X.509, secrets), encrypted vault store
 - `src/KeyManager.App` — WinForms UI (`UiTheme.cs` = dark theme; all forms are designer files)
 - `tests/KeyManager.Core.Tests` — xUnit test suite
+
+## Security notice
+
+KeyManager has **not** had an independent security audit. It uses well-known libraries (BouncyCastle, PgpCore, SSH.NET)
+and standard algorithms (AES-256-GCM, Argon2id), but you should review it yourself before trusting it with keys you
+cannot afford to lose or expose. Keep backups of important keys (File > Back Up Vault…).
+
+## Licence
+
+Released under the [MIT License](LICENSE). The libraries it uses (BouncyCastle, PgpCore, SSH.NET) are also MIT-licensed.

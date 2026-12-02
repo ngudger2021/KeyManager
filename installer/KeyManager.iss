@@ -32,6 +32,7 @@ UninstallDisplayIcon={app}\{#AppExe}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+LicenseFile=..\LICENSE
 CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion={#AppVersion}
